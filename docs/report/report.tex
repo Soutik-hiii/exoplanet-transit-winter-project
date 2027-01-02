@@ -1,0 +1,164 @@
+%% ===========================================================================
+%%  Report -- Exoplanet Transit Detection Winter Project
+%%  Draft: Data and Methods (Week 3). Red [TODO] items still need filling in.
+%% ===========================================================================
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue]{hyperref}
+
+\newcommand{\Rearth}{\ensuremath{R_\oplus}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Recovering Kepler-10\,b and HAT-P-7\,b with a simple transit pipeline\\[2pt]
+       \large \todo{update the title once the injection--recovery results are in}}
+\author{\todo{Soutikayan Sarkar}\\ \small Astronomy Club Winter Project \quad
+        \href{https://github.com/YOU/REPO}{github.com/YOU/REPO}}
+\date{\2nd Jan 2027}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\todo{At most 150 words. One sentence each: the question; the data; the method; the main
+results WITH NUMBERS (planet radius $\pm$ error; completeness or $S_{50}$); the one conclusion.}
+\end{abstract}
+
+\section{Introduction}
+\todo{The transit method in two or three sentences, with Eq.~\eqref{eq:depth}. Why measuring the
+completeness of a search matters (occurrence rates). What you did in this project, in one paragraph.}
+\begin{equation}
+  \delta \simeq \left(R_p/R_\star\right)^2 \label{eq:depth}
+\end{equation}
+
+\section{Data}
+We use Kepler long-cadence (29.4\,min) PDCSAP photometry~\citep{Borucki2010} of two
+planet-hosting stars, Kepler-10 and HAT-P-7 (KIC 10666592), from quarters 3 and 4. The data were
+obtained from the MAST archive with Lightkurve~\citep{Lightkurve2018}. Missing cadences were
+removed, each quarter was normalised by its median, and the quarters were joined. The Kepler-10
+light curve has \todo{N} points spanning \todo{T}\,d, and the HAT-P-7 light curve has
+\todo{N} points spanning \todo{T}\,d. Stellar and published planetary parameters are listed in
+Table~\ref{tab:star}.
+
+\begin{table}[h]
+\centering
+\caption{Stellar and published planetary parameters. Kepler-10: stellar radius and mass from
+Fogtmann-Schulz et al.\ (2014) and planet radius from Dumusque et al.\ (2014), as listed in the
+project notebooks. HAT-P-7: values from the NASA Exoplanet Archive; the stellar density follows
+from $R_\star$ and $M_\star$.}
+\label{tab:star}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Parameter & Kepler-10 & HAT-P-7\\
+\midrule
+$R_\star$ [$R_\odot$] & $1.065 \pm 0.009$ & $1.84 \pm 0.05$ \todo{source}\\
+$M_\star$ [$M_\odot$] & $0.910 \pm 0.021$ & $1.47 \pm 0.05$ \todo{source}\\
+$\rho_\star$ [g\,cm$^{-3}$] & $1.06 \pm 0.04$ & $0.33 \pm 0.03$\\
+Published $P$ [d] & $0.8374907$ & $2.2047354$ \todo{source}\\
+Published $R_p$ [\Rearth] & $1.47 \pm 0.03$ & $15.69 \pm 0.56$ \todo{source}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methods}
+All analysis uses the short Python package \texttt{transitpipe} in the project repository,
+built on Astropy~\citep{Astropy2022}, SciPy and batman~\citep{Kreidberg2015}.
+
+\subsection{Detrending}
+We estimate the slow trend of each light curve with a sliding median of width 0.5\,d and divide
+it out. The window must be long enough not to follow the transit and short enough to follow
+stellar variability; 0.5\,d is about six times the Kepler-10\,b transit duration (about 1.9\,h)
+and about 2.5 times that of HAT-P-7\,b (about 4.7\,h). The light curve is cut at gaps longer than
+0.5\,d and each piece is smoothed separately, so the trend never spans missing data. We then clip
+outliers more than $4$ robust standard deviations above the median. Only upward outliers are
+clipped, because transits are low points and a symmetric clip would remove the bottom of the
+transit.
+
+In a first pass the smoother sees the transits: where the star brightens or fades, the low
+in-transit points drag the median down, the trend dips under each transit, and the transit becomes
+too shallow. After the transit search we therefore mask $2.5$ times the BLS duration around every
+transit, detrend the raw flux again with those points hidden from the smoother, and clip as
+before. This second pass raises the mean in-transit depth from 174 to 186\,ppm (7\%) for
+Kepler-10\,b and from 6439 to 6514\,ppm (1.2\%) for HAT-P-7\,b. All transit fits use the
+second-pass light curve.
+
+\subsection{Transit search}
+We search the first-pass light curve with Box Least Squares~\citep{Kovacs2002} as implemented in
+Astropy. The trial periods form a grid uniform in frequency, with oversampling $3$ and a spacing
+fine enough that the transit drifts by less than its duration across the baseline. The number of
+trial periods is capped at 200\,000, which is coarse for long baselines. The trial durations are
+0.04, 0.06, 0.08, 0.12, 0.16, 0.20, 0.25 and 0.33\,d, and we use the likelihood objective. We
+searched 0.5--10\,d for both stars, and for HAT-P-7 we repeated the search over 2.0--2.4\,d.
+The detection statistic is the signal detection efficiency,
+$\mathrm{SDE} = (p_\mathrm{max} - \langle p\rangle)/\sigma_p$, where $p$ is the BLS power over
+the searched periods, so the SDE depends on the period range searched. We take
+$\mathrm{SDE}\gtrsim 7$--$9$ as a detection, a commonly used threshold \todo{replace with the
+threshold measured in the injection--recovery test}. We also ran two vetting tests on each
+detection: a comparison of odd- and even-numbered transit depths, and a search for a dip at phase
+0.5.
+
+\subsection{Transit fit}
+The BLS period, mid-transit time, duration and depth seed the fits. We fit only data within three
+BLS durations of each transit, and hold the orbital period fixed at the BLS value. We fit two
+models by least squares with SciPy. The first is a trapezoid with free mid-transit time,
+depth, total duration $T_{14}$ and ingress duration. The second is a Mandel--Agol
+model~\citep{MandelAgol2002} computed with batman~\citep{Kreidberg2015}, with free mid-transit
+time, $R_p/R_\star$, $a/R_\star$ and impact parameter $b$. In the batman fit the quadratic
+limb-darkening coefficients are held fixed: $(u_1,u_2)=(0.40,0.26)$, a value suited to a
+Sun-like star in the Kepler band, for Kepler-10, and $(u_1,u_2)=(\todo{},\todo{})$ for HAT-P-7,
+taken from \citet{Claret2011}. Because a Kepler long-cadence point averages 29.4\,min, comparable
+to the ingress duration, the model is supersampled over the exposure.
+
+To break the degeneracy between $b$ and $R_p/R_\star$ we add a Gaussian prior on the stellar
+density (Table~\ref{tab:star}) as an extra term in $\chi^2$: the fit's implied density,
+$\rho_\star = 3\pi (a/R_\star)^3/(G P^2)$, is compared with the density computed from $R_\star$
+and $M_\star$. Uncertainties on the fitted parameters come from the covariance matrix at the
+best fit. For the trapezoid depth we checked this with a residual bootstrap of 100 refits. The
+planet radius is $R_p = (R_p/R_\star)\,R_\star$, and its uncertainty combines the fit and stellar
+radius errors in quadrature. We compare our radii with published values in units of
+$n_\sigma = |R_p - R_{p,\mathrm{pub}}|/\sqrt{\sigma^2+\sigma_\mathrm{pub}^2}$. We inspect the
+folded residuals of every fit, and compare the residual rms with the noise estimated from
+the median absolute deviation.
+
+For HAT-P-7 the period refined by fitting the trapezoid (2.204740\,d) was 48\,s shorter than the
+BLS period. We did not refit with this period \todo{explain in the Discussion}.
+
+\subsection{Injection--recovery}
+\todo{Grid in period and radius, injections per cell, how $P$, $R_p$, $t_0$ were drawn,
+injection model, and your exact recovery criteria. State that the pipeline settings were frozen.}
+
+\section{Results}
+\todo{Periodogram figure; folded transit with model; table comparing $R_p$ estimates with
+literature; completeness map; efficiency curve with $S_{50}$; your controlled experiment.}
+% \begin{figure}[h]
+%   \centering
+%   \includegraphics[width=0.8\linewidth]{../figures/03_target_fold_residuals.png}
+%   \caption{Folded light curve of HAT-P-7\,b with the best-fit model and residuals.}
+%   \label{fig:fold}
+% \end{figure}
+
+\section{Discussion}
+\todo{Does your radius agree with the literature (within how many sigma)? If not, why?
+What limits your pipeline, according to the completeness map? What would you change next,
+and what would you expect to gain?}
+
+\section{Conclusions}
+\todo{Three bullet points.}
+
+\paragraph{Acknowledgements.} This paper includes data collected by the Kepler/TESS mission,
+obtained from the MAST data archive at the Space Telescope Science Institute (STScI).
+This work used Lightkurve~\citep{Lightkurve2018}, Astropy~\citep{Astropy2022}, NumPy, SciPy and Matplotlib.
+\todo{Mention people who helped, and how you used AI tools (e.g.\ Claude for explanations,
+planning and debugging), if at all; make sure this matches what you did.}
+
+\bibliographystyle{plainnat}
+\bibliography{../docs/references}   % or your own .bib file
+
+\end{document}
