@@ -127,3 +127,17 @@ MIT licence (see `LICENSE`). Built on [Lightkurve](https://lightkurve.github.io/
 [Astropy](https://www.astropy.org/), [batman](https://lkreidberg.github.io/batman/docs/html/index.html)
 and [wotan](https://github.com/hippke/wotan). This work uses data from the Kepler and TESS missions,
 obtained from MAST at the Space Telescope Science Institute.
+
+## Week 3 results
+
+| Target | quick BLS [R⊕] | trapezoid [R⊕] | batman + ρ★ [R⊕] | published [R⊕] | n_σ (batman) |
+|---|---|---|---|---|---|
+| Kepler-10 b | 1.41 | 1.49 ± 0.02 | 1.45 ± 0.02 | 1.47 ± 0.03 | 0.5 |
+| HAT-P-7 b | 15.36 | 16.14 ± 0.44 | 17.34 ± 0.48 (unreliable fit) | ___ | 2.2 |
+
+**Known issue.** My HAT-P-7 b fit leaves a residual rms of 519 ppm against 65 ppm of noise and
+the batman fit disagrees with the catalogue stellar density. I did not resolve it; see the
+explanation in notebook 03.
+
+![HAT-P-7 b fold and residuals](figures/03_target_fold_residuals.png)
+![radius-period](figures/03_radius_period.png)
